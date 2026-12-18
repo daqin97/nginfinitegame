@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="detail-head">
+    <div class="eyebrow">SKILL LIBRARY</div>
+    <h1>Skill 库</h1>
+    <p>把能力装进 Agent。搜索、筛选、排序，找到下一个要装进工具箱的技能。共 <span class="num text-gold">{{ total }}</span> 个 Skill。</p>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></span>
+      <input class="input" id="skill-q" type="search" placeholder="搜索名称、摘要或标签…" value="{{ q }}" aria-label="搜索 Skill">
+      {% if q %}<button class="search-clear" id="skill-q-clear" aria-label="清空搜索">✕</button>{% endif %}
+    </div>
+    <select class="select" id="skill-agent" aria-label="按 Agent 筛选">
+      <option value="">全部 Agent</option>
+      {% for a in agents %}<option value="{{ a }}" {{ 'selected' if a == agent else '' }}>{{ a }}</option>{% endfor %}
+    </select>
+    <select class="select" id="skill-sort" aria-label="排序方式">
+      <option value="recommended" {{ 'selected' if sort == 'recommended' else '' }}>推荐</option>
+      <option value="updated" {{ 'selected' if sort == 'updated' else '' }}>最近更新</option>
+      <option value="installs" {{ 'selected' if sort == 'installs' else '' }}>安装最多</option>
+      <option value="newest" {{ 'selected' if sort == 'newest' else '' }}>最新收录</option>
+    </select>
+  </div>
+  <div class="toolbar">
+    <div class="chips" role="group" aria-label="按分类筛选">
+      <button class="chip {{ 'active' if not cat else '' }}" data-cat="">全部</button>
+      {% for c in categories %}<button class="chip {{ 'active' if c == cat else '' }}" data-cat="{{ c }}">{{ c }}</button>{% endfor %}
+    </div>
+    {% if q or cat or agent or sort != 'recommended' %}
+    <button class="btn btn-ghost btn-sm" id="clear-all">清除筛选</button>
+    {% endif %}
+  </div>
+
+  <div id="skill-grid" class="grid grid-3">
+    {% for s in skills %}
+    <article class="card skill-card">
+      <div class="card-top">
+        <h3><a href="/skills/{{ s.slug }}" style="color:inherit;text-decoration:none">{{ s.name }}</a></h3>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
+          {% if s.isNew %}<span class="tag badge-new">NEW</span>{% endif %}
+          {% if s.isUpdated %}<span class="tag badge-updated">更新</span>{% endif %}
+          {% if s.hasScripts %}<span class="tag badge-script">含脚本</span>{% endif %}
+        </div>
+      </div>
+      <div class="summary">{{ s.summary }}</div>
+      <div class="meta">
+        <span class="tag tag-teal">{{ s.category }}</span>
+        {% for a in s.agents[:3] %}<span class="tag">{{ a }}</span>{% endfor %}
+        {% if s.agents|length > 3 %}<span class="tag">+{{ s.agents|length - 3 }}</span>{% endif %}
+      </div>
+      <div class="card-foot">
+        <div class="stat-row">
+          <span class="num">↓ {{ s.installs }}</span>
+          <span class="num">{{ s.updatedAt }}</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="copy-btn" data-copy="npx skills add birdgame/skills --agent {{ 'claude-code' if not agent else (agent|lower|replace(' ','-')) }}" aria-label="复制 {{ s.name }} 安装命令">复制命令</button>
+          <button class="copy-btn" data-favorite="skill" data-id="{{ s.id }}" aria-label="收藏 {{ s.name }}" aria-pressed="{{ 'true' if s.id in fav_set else 'false' }}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="{{ 'currentColor' if s.id in fav_set else 'none' }}" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 .9-4.5 4.4L18 20l-6-3-6 3 1.5-6.7L3 8.9 9 8z"/></svg>
+          </button>
+        </div>
+      </div>
+    </article>
+    {% else %}
+    <div class="empty" style="grid-column:1/-1">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+      <h3>没有找到匹配的 Skill</h3>
+      <p>换个关键词或清除筛选条件试试。</p>
+      <a href="/skills" class="btn btn-secondary">清除筛选</a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div style="text-align:center;margin-top:28px;color:var(--text-faint);font-size:.85rem">
+    已显示 <span class="num">{{ shown_count }}</span> / <span class="num">{{ total }}</span>
+    {% if shown_count < total %}
+    <div style="margin-top:12px"><button class="btn btn-secondary" id="load-more">加载更多</button></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var params = new URLSearchParams(location.search);
+  function sync(){ location.search = params.toString(); }
+  var qInput = document.getElementById('skill-q');
+  var timer;
+  qInput.addEventListener('input', function(){
+    clearTimeout(timer);
+    timer = setTimeout(function(){
+      var v = qInput.value.trim();
+      if (v) params.set('q', v); else params.delete('q');
+      params.delete('page'); sync();
+    }, 200);
+  });
+  var clearBtn = document.getElementById('skill-q-clear');
+  if (clearBtn) clearBtn.addEventListener('click', function(){ params.delete('q'); sync(); });
+  document.querySelectorAll('[data-cat]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var v = b.getAttribute('data-cat');
+      if (v) params.set('cat', v); else params.delete('cat');
+      params.delete('page'); sync();
+    });
+  });
+  document.getElementById('skill-agent').addEventListener('change', function(e){
+    if (e.target.value) params.set('agent', e.target.value); else params.delete('agent');
+    params.delete('page'); sync();
+  });
+  document.getElementById('skill-sort').addEventListener('change', function(e){
+    if (e.target.value !== 'recommended') params.set('sort', e.target.value); else params.delete('sort');
+    params.delete('page'); sync();
+  });
+  var clearAll = document.getElementById('clear-all');
+  if (clearAll) clearAll.addEventListener('click', function(){ location.href = '/skills'; });
+  var more = document.getElementById('load-more');
+  if (more) more.addEventListener('click', function(){
+    var p = parseInt(params.get('page') || '1', 10) + 1;
+    params.set('page', p); sync();
+  });
+})();
+</script>
+{% endblock %}

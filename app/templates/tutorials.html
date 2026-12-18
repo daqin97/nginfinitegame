@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="detail-head">
+    <div class="eyebrow">AI TUTORIALS</div>
+    <h1>AI 教程</h1>
+    <p>摘要公开，登录后解锁全文与可复制代码。共 <span class="num text-gold">{{ tutorials|length }}</span> 篇教程。</p>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></span>
+      <input class="input" id="tut-q" type="search" placeholder="搜索教程…" value="{{ q }}" aria-label="搜索教程">
+    </div>
+    <select class="select" id="tut-diff" aria-label="按难度筛选">
+      <option value="">全部难度</option>
+      <option value="入门" {{ 'selected' if difficulty == '入门' else '' }}>入门</option>
+      <option value="进阶" {{ 'selected' if difficulty == '进阶' else '' }}>进阶</option>
+    </select>
+    {% if user %}
+    <label class="chip" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">
+      <input type="checkbox" id="unread-only" {{ 'checked' if unread_only else '' }} style="accent-color:var(--teal)"> 只看未读
+    </label>
+    {% endif %}
+  </div>
+  <div class="toolbar">
+    <div class="chips" role="group" aria-label="按分类筛选">
+      <a href="/tutorials?difficulty={{ difficulty }}" class="chip {{ 'active' if not cat else '' }}">全部</a>
+      {% for c in categories %}<a href="/tutorials?cat={{ c }}&difficulty={{ difficulty }}" class="chip {{ 'active' if c == cat else '' }}">{{ c }}</a>{% endfor %}
+    </div>
+  </div>
+
+  <div class="grid grid-3">
+    {% for t in tutorials %}
+    <a href="/tutorials/{{ t.slug }}" class="card card-link">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span class="tag tag-violet">{{ t.category }}</span>
+        {% if t.slug in read_set %}<span class="tag tag-teal read-badge">✓ 已读</span>{% endif %}
+      </div>
+      <h3 style="margin:12px 0 6px;font-size:1.08rem">{{ t.title }}</h3>
+      <p class="muted" style="font-size:.86rem">{{ t.summary }}</p>
+      <div class="course-meta">
+        <span class="tag {{ 'tag-teal' if t.difficulty == '入门' else 'tag-gold' }}">{{ t.difficulty }}</span>
+        <span class="num">{{ t.readMinutes }} 分钟</span>
+        <span class="num">{{ t.updatedAt }}</span>
+      </div>
+    </a>
+    {% else %}
+    <div class="empty" style="grid-column:1/-1">
+      <h3>没有匹配的教程</h3>
+      <p>{{ '所有教程都读完了，值得一张卡片。' if unread_only else '换个关键词或筛选条件试试。' }}</p>
+      <a href="/tutorials" class="btn btn-secondary">清除筛选</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var q = document.getElementById('tut-q'); var timer;
+  if (q) q.addEventListener('input', function(){
+    clearTimeout(timer);
+    timer = setTimeout(function(){
+      var p = new URLSearchParams(location.search); var v = q.value.trim();
+      if (v) p.set('q', v); else p.delete('q');
+      location.search = p.toString();
+    }, 200);
+  });
+  document.getElementById('tut-diff').addEventListener('change', function(e){
+    var p = new URLSearchParams(location.search);
+    if (e.target.value) p.set('difficulty', e.target.value); else p.delete('difficulty');
+    location.search = p.toString();
+  });
+  var unread = document.getElementById('unread-only');
+  if (unread) unread.addEventListener('change', function(){
+    var p = new URLSearchParams(location.search);
+    if (unread.checked) p.set('unread','1'); else p.delete('unread');
+    location.search = p.toString();
+  });
+})();
+</script>
+{% endblock %}

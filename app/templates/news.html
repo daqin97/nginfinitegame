@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="detail-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+    <div>
+      <div class="eyebrow">JOJO NEWS</div>
+      <h1>AI、科技与自我成长，每天替你筛一遍</h1>
+    </div>
+    <span class="tag">每天 08:00 更新 · 演示数据</span>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="新闻分类">
+    <a href="/news?tab=digest" class="tab {{ 'active' if tab == 'digest' else '' }}" role="tab" aria-selected="{{ 'true' if tab == 'digest' else 'false' }}">日报</a>
+    <a href="/news?tab=flash" class="tab {{ 'active' if tab == 'flash' else '' }}" role="tab" aria-selected="{{ 'true' if tab == 'flash' else 'false' }}">快讯</a>
+    <a href="/news?tab=tools" class="tab {{ 'active' if tab == 'tools' else '' }}" role="tab" aria-selected="{{ 'true' if tab == 'tools' else 'false' }}">工具推荐</a>
+  </div>
+
+  {% if tab == 'digest' %}
+  <div class="toolbar">
+    <div class="search-box">
+      <span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></span>
+      <input class="input" id="news-q" type="search" placeholder="搜索标题或条目…" value="{{ q }}" aria-label="搜索日报">
+    </div>
+    <div class="chips" role="group" aria-label="按分类筛选">
+      <a href="/news?tab=digest" class="chip {{ 'active' if not cat else '' }}">全部</a>
+      {% for c in categories %}<a href="/news?tab=digest&cat={{ c }}" class="chip {{ 'active' if c == cat else '' }}">{{ c }}</a>{% endfor %}
+    </div>
+  </div>
+  <div class="grid grid-2">
+    {% for d in digests %}
+    <a href="/news/{{ d.id }}" class="card card-link">
+      <div class="cover cover-sm tone-{{ d.coverTone % 6 }}" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;padding:0 18px">
+        <span style="font-weight:800;color:rgba(255,255,255,.9)">第 {{ d.issueNo }} 期</span>
+        <span class="num" style="color:rgba(255,255,255,.7);font-size:.85rem">{{ d.date }}</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        {% for t in d.tags %}<span class="tag">{{ t }}</span>{% endfor %}
+      </div>
+      <h3 style="font-size:1.1rem;margin:0 0 6px">{{ d.title }}</h3>
+      <p class="muted" style="font-size:.86rem">{{ d.summary }}</p>
+      <div class="course-meta"><span>{{ d['items']|length }} 条</span><span class="num">{{ d.readMinutes }} 分钟</span></div>
+    </a>
+    {% else %}
+    <div class="empty" style="grid-column:1/-1"><h3>没有匹配的日报</h3><a href="/news?tab=digest" class="btn btn-secondary">清除筛选</a></div>
+    {% endfor %}
+  </div>
+
+  {% elif tab == 'flash' %}
+  <div class="card" id="flash-list">
+    {% set grouped = {} %}
+    <ul class="timeline">
+      {% for f in flashes %}
+      <li data-idx="{{ loop.index0 }}" class="{{ 'flash-hidden' if loop.index > 10 else '' }}" {% if loop.index > 10 %}hidden{% endif %}>
+        <div class="t-time num">{{ f.date }} {{ f.time }} · {{ f.category }} {% if f.important %}<span class="tag tag-gold">重要</span>{% endif %}</div>
+        <div class="t-text">{{ f.text }}</div>
+        <div class="muted" style="font-size:.78rem;margin-top:4px">来源：{{ f.source }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    <div style="text-align:center;margin-top:16px" id="flash-more-wrap">
+      <button class="btn btn-secondary" id="flash-more">再看 10 条</button>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="grid grid-2">
+    {% for t in tools %}
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+        <h3 style="margin:0">{{ t.name }}</h3>
+        <span class="tag tag-violet">{{ t.category }}</span>
+      </div>
+      <p style="color:var(--teal);margin:8px 0">{{ t.tagline }}</p>
+      <p class="muted" style="font-size:.86rem"><strong style="color:var(--text)">为什么推荐：</strong>{{ t.why }}</p>
+      <p class="muted" style="font-size:.86rem"><strong style="color:var(--text)">适合谁：</strong>{{ t.forWho }}</p>
+      <p class="muted" style="font-size:.86rem"><strong style="color:var(--text)">怎么拿到：</strong>{{ t.howToGet }}</p>
+      <div class="course-meta">
+        <span class="num">★ {{ t.stars }}</span><span>{{ t.license }}</span>
+        <a href="{{ t.repoUrl }}" target="_blank" rel="noopener noreferrer">仓库 ↗</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var q = document.getElementById('news-q');
+  if (q) {
+    var timer;
+    q.addEventListener('input', function(){
+      clearTimeout(timer);
+      timer = setTimeout(function(){
+        var p = new URLSearchParams(location.search);
+        var v = q.value.trim();
+        if (v) p.set('q', v); else p.delete('q');
+        location.search = p.toString();
+      }, 200);
+    });
+  }
+  var more = document.getElementById('flash-more');
+  if (more) {
+    var shown = 10;
+    more.addEventListener('click', function(){
+      var items = document.querySelectorAll('#flash-list .timeline li');
+      var next = shown + 10;
+      for (var i = shown; i < Math.min(next, items.length); i++) items[i].hidden = false;
+      shown = next;
+      if (shown >= items.length) document.getElementById('flash-more-wrap').style.display = 'none';
+    });
+  }
+})();
+</script>
+{% endblock %}

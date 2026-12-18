@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="breadcrumb" style="margin-bottom:22px">
+    <a href="/">首页</a><span>/</span><a href="/news">JoJo News</a><span>/</span><span>第 {{ digest.issueNo }} 期</span>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="cover cover-lg tone-{{ digest.coverTone % 6 }}" style="margin-bottom:22px;display:flex;flex-direction:column;justify-content:center;align-items:center">
+        <div style="font-size:2.6rem;font-weight:800;color:rgba(255,255,255,.92)">第 {{ digest.issueNo }} 期</div>
+        <div class="num" style="color:rgba(255,255,255,.7)">{{ digest.date }}</div>
+        <svg class="cover-feather" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2" style="width:80px;height:80px"><path d="M20 4C12 4 5 9 5 16c0 2 1 4 3 4 7 0 12-7 12-16z"/><path d="M5 20L19 5"/></svg>
+      </div>
+
+      <div class="detail-head">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          {% for t in digest.tags %}<span class="tag tag-teal">{{ t }}</span>{% endfor %}
+        </div>
+        <h1 style="font-size:1.9rem;margin-top:12px">{{ digest.title }}</h1>
+        <p>{{ digest.summary }}</p>
+        <div class="detail-meta">
+          <span class="num">{{ digest.date }}</span>
+          <span class="num">{{ digest.readMinutes }} 分钟阅读</span>
+          <span>{{ digest['items']|length }} 条精选</span>
+        </div>
+      </div>
+
+      <div class="prose">
+        {% for item in digest['items'] %}
+        <article class="card" id="item-{{ loop.index }}" style="margin-bottom:18px">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+            <span class="num text-faint">{{ '%02d'|format(loop.index) }}</span>
+            <span class="tag tag-gold">{{ item.category }}</span>
+            <span class="tag">{{ item.source }}</span>
+          </div>
+          <h3 style="font-size:1.15rem;margin:0 0 8px">
+            <a href="{{ item.sourceUrl }}" target="_blank" rel="noopener noreferrer">{{ item.title }} <span aria-hidden="true" style="font-size:.8rem">↗</span></a>
+          </h3>
+          <p style="color:var(--text)">{{ item.oneLine }}</p>
+          <ul>{% for point in item.points %}<li>{{ point }}</li>{% endfor %}</ul>
+          <div class="callout tip" style="margin-bottom:0">
+            <span class="callout-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/><path d="M9 20h6"/></svg></span>
+            <p><strong class="text-gold">JoJo 解读：</strong>{{ item.jojoTake }}</p>
+          </div>
+        </article>
+        {% endfor %}
+
+        {% if digest.editorNote %}
+        <div class="callout" style="border-left:3px solid var(--violet)">
+          <span class="callout-icon" style="color:var(--violet)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v12H8l-4 4V4z"/></svg></span>
+          <p><strong>站长说：</strong>{{ digest.editorNote }}</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div style="display:flex;justify-content:space-between;gap:12px;margin-top:30px;padding-top:20px;border-top:1px solid var(--line);flex-wrap:wrap">
+        {% if prev %}<a href="/news/{{ prev.id }}" class="btn btn-secondary">← 上一篇：{{ prev.title[:16] }}</a>{% else %}<span></span>{% endif %}
+        {% if next %}<a href="/news/{{ next.id }}" class="btn btn-secondary">下一篇：{{ next.title[:16] }} →</a>{% endif %}
+      </div>
+    </div>
+
+    <aside class="side-sticky">
+      <div class="card">
+        <h3 style="margin-bottom:12px">文章目录</h3>
+        <nav class="toc" id="article-toc">
+          {% for item in digest['items'] %}<a href="#item-{{ loop.index }}">{{ loop.index }}. {{ item.title[:18] }}</a>{% endfor %}
+        </nav>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <button class="btn btn-secondary" style="width:100%" data-favorite="news" data-id="{{ digest.id }}" aria-pressed="{{ 'true' if faved else 'false' }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="{{ 'currentColor' if faved else 'none' }}" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 .9-4.5 4.4L18 20l-6-3-6 3 1.5-6.7L3 8.9 9 8z"/></svg>
+          {{ '已收藏' if faved else '收藏这期' }}
+        </button>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var links = document.querySelectorAll('#article-toc a');
+  var targets = [];
+  links.forEach(function(a){
+    var el = document.querySelector(a.getAttribute('href'));
+    if (el) targets.push({link:a, el:el});
+  });
+  function onScroll(){
+    var cur = null;
+    targets.forEach(function(t){ if (t.el.getBoundingClientRect().top <= 140) cur = t.link; });
+    links.forEach(function(a){ a.classList.toggle('active', a === cur); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+  links.forEach(function(a){
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      var el = document.querySelector(a.getAttribute('href'));
+      if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  });
+})();
+</script>
+{% endblock %}

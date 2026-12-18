@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container narrow" style="max-width:420px;margin-top:60px">
+  <div class="card">
+    <div class="eyebrow">ADMIN</div>
+    <h2 style="margin:8px 0 6px">管理后台登录</h2>
+    <p class="muted">仅限站点管理员使用。</p>
+    <form id="admin-login-form" style="margin-top:20px">
+      <div class="field"><label for="admin-user">账号</label><input class="input" id="admin-user" autocomplete="username"></div>
+      <div class="field"><label for="admin-pass">密码</label><input class="input" id="admin-pass" type="password" autocomplete="current-password"></div>
+      <div class="field-error" id="admin-error" hidden></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:10px">登录管理后台</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('admin-login-form').addEventListener('submit', function(e){
+  e.preventDefault();
+  var u=document.getElementById('admin-user').value.trim(), p=document.getElementById('admin-pass').value;
+  fetch('/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})})
+    .then(function(r){return r.json().then(function(d){return {ok:r.ok,data:d};});})
+    .then(function(res){
+      if(res.data.ok){ location.href=res.data.redirect; return; }
+      var err=document.getElementById('admin-error'); err.textContent=res.data.error||'登录失败'; err.hidden=false;
+    });
+});
+</script>
+{% endblock %}

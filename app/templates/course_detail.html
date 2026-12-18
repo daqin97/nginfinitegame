@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="breadcrumb" style="margin-bottom:22px">
+    <a href="/">首页</a><span>/</span><a href="/academy">JoJo 学院</a><span>/</span><span>{{ course.title }}</span>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="cover cover-lg tone-{{ course.coverTone % 6 }}" style="margin-bottom:24px;display:flex;flex-direction:column;justify-content:center;align-items:center">
+        <div style="font-size:3rem;font-weight:800;color:rgba(255,255,255,.92)">{{ course.title[:1] }}</div>
+        <div style="color:rgba(255,255,255,.7)">{{ course.subtitle }}</div>
+        <svg class="cover-feather" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2" style="width:70px;height:70px"><path d="M20 4C12 4 5 9 5 16c0 2 1 4 3 4 7 0 12-7 12-16z"/><path d="M5 20L19 5"/></svg>
+      </div>
+
+      <div class="detail-head">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="tag tag-gold">{{ course.level }}</span>
+          {% for t in course.tags %}<span class="tag">{{ t }}</span>{% endfor %}
+          {% if finished %}<span class="tag tag-teal">✓ 课程已通关</span>{% endif %}
+        </div>
+        <h1 style="font-size:1.9rem;margin-top:12px">{{ course.title }}</h1>
+        <p>{{ course.subtitle }}</p>
+        <div class="detail-meta">
+          <span class="num">{{ course.totalMinutes }} 分钟</span>
+          <span class="num">{{ course.lessonCount }} 课时</span>
+          <span class="num">{{ course.updatedAt }}</span>
+          <span>讲师 {{ course.instructor.name }}</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px">
+        <div style="display:flex;gap:14px;align-items:center">
+          <div class="avatar">{{ course.instructor.name|initial }}</div>
+          <div>
+            <div style="color:var(--text);font-weight:600">{{ course.instructor.name }}</div>
+            <div class="muted">{{ course.instructor.title }}</div>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:14px">{{ course.instructor.bio }}</p>
+      </div>
+
+      <div class="prose">
+        <div class="block-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" class="ico"><path d="M9 11l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>你将学会</div>
+        <ul>{% for h in course.highlights %}<li>{{ h }}</li>{% endfor %}</ul>
+
+        <div class="block-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2" class="ico"><path d="M4 6h16M4 12h16M4 18h10"/></svg>先修要求</div>
+        <ul>{% for p in course.prerequisites %}<li>{{ p }}</li>{% endfor %}</ul>
+
+        <div class="block-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" class="ico"><path d="M4 6h16M4 12h16M4 18h16"/></svg>课程大纲</div>
+        {% for ch in course.outline %}
+        <details class="chapter" {{ 'open' if loop.first else '' }}>
+          <summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>{{ ch.title }}</summary>
+          {% for l in ch['lessons'] %}
+          <a class="lesson-row {{ 'current' if l.id == continue_lesson and user else '' }}" href="{{ '/learn/' + course.slug + '/' + l.id if user else '/login?redirect=' + ('/academy/' + course.slug)|urlencode }}">
+            <span style="color:var(--text-faint)">
+              {% if user and progress.get(l.id) and progress[l.id].completed %}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+              {% else %}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+              {% endif %}
+            </span>
+            <span class="l-title">{{ loop.index }}. {{ l.title }}</span>
+            {% if user %}
+            <span class="l-dur num">{{ l.durationSec|duration }}</span>
+            {% else %}
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" aria-label="登录后解锁"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            {% endif %}
+          </a>
+          {% endfor %}
+        </details>
+        {% endfor %}
+      </div>
+    </div>
+
+    <aside class="side-sticky">
+      <div class="card">
+        {% if finished %}<div class="tag tag-teal" style="margin-bottom:12px">✓ 课程已通关</div>{% endif %}
+        <h3 style="margin-bottom:12px">开始学习</h3>
+        {% if user %}
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+          <div class="ring" style="--p:{{ percent }};--size:64px"><span class="ring-label num" style="font-size:.85rem">{{ percent }}%</span></div>
+          <div class="muted">已完成 {{ percent }}%<br>共 {{ course.lessonCount }} 课时</div>
+        </div>
+        <a href="/learn/{{ course.slug }}/{{ continue_lesson }}" class="btn btn-primary" style="width:100%">
+          {{ '继续学习' if percent > 0 else '开始学习' }}
+        </a>
+        {% else %}
+        <div class="muted" style="margin-bottom:14px">
+          <div>✓ 全部课时视频</div>
+          <div>✓ 学习进度自动保存</div>
+          <div>✓ 随时继续上次位置</div>
+        </div>
+        <a href="/login?redirect={{ ('/academy/' + course.slug)|urlencode }}" class="btn btn-primary" style="width:100%">登录后开始学习</a>
+        {% endif %}
+        <button class="btn btn-secondary" style="width:100%;margin-top:10px" data-favorite="course" data-id="{{ course.slug }}" aria-pressed="{{ 'true' if faved else 'false' }}">
+          {{ '已收藏' if faved else '收藏课程' }}
+        </button>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

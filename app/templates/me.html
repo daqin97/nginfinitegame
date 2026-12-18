@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <!-- 个人卡 -->
+  <div class="card profile-head">
+    <div class="avatar">{{ user.nickname|initial }}</div>
+    <div style="flex:1">
+      <h2 style="font-size:1.4rem;margin:0 0 4px">{{ user.nickname }}</h2>
+      <div class="muted">{{ user.email }} · 已加入 {{ joined_days }} 天</div>
+    </div>
+    <div style="text-align:right">
+      <div class="eyebrow">当前等级</div>
+      <div style="font-size:1.3rem;color:var(--gold);font-weight:700">LV.{{ level }} {{ level_name }}</div>
+    </div>
+  </div>
+
+  <div class="profile-stats">
+    <div class="card profile-stat"><strong class="num">{{ stats.completedLessons }}</strong><span>已学课时</span></div>
+    <div class="card profile-stat"><strong class="num">{{ stats.finishedCourses }}</strong><span>通关课程</span></div>
+    <div class="card profile-stat"><strong class="num">{{ stats.favorites }}</strong><span>收藏数</span></div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="个人中心分区" style="margin-top:28px">
+    <a href="/me?tab=learning" class="tab {{ 'active' if tab == 'learning' else '' }}" role="tab" aria-selected="{{ 'true' if tab == 'learning' else 'false' }}">我的学习</a>
+    <a href="/me?tab=favorites" class="tab {{ 'active' if tab == 'favorites' else '' }}" role="tab" aria-selected="{{ 'true' if tab == 'favorites' else 'false' }}">我的收藏</a>
+    <a href="/me?tab=account" class="tab {{ 'active' if tab == 'account' else '' }}" role="tab" aria-selected="{{ 'true' if tab == 'account' else 'false' }}">账号与安全</a>
+  </div>
+
+  {% if tab == 'learning' %}
+  <div class="two-col">
+    <div>
+      <div class="section-header"><div><div class="eyebrow">IN PROGRESS</div><h2>进行中的课程</h2></div></div>
+      {% for item in learning %}
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div><h3 style="margin:0 0 4px">{{ item.course.title }}</h3><div class="muted" style="font-size:.84rem">上次学到：{{ item.last.title if item.last else '第 1 课' }}</div></div>
+          <span class="tag tag-gold">{{ item.done }} / {{ item.total }} 课时</span>
+        </div>
+        <div class="progress" style="margin:14px 0"><span style="width:{{ item.percent }}%"></span></div>
+        <a href="/learn/{{ item.course.slug }}/{{ item.last.id if item.last else item.course.outline[0]['lessons'][0].id }}" class="btn btn-primary btn-sm">继续学习 →</a>
+      </div>
+      {% else %}
+      <div class="card empty"><h3>还没有进行中的课程</h3><a href="/academy" class="btn btn-secondary">去选一门课</a></div>
+      {% endfor %}
+
+      {% if finished %}
+      <div class="section-header" style="margin-top:32px"><div><div class="eyebrow">COMPLETED</div><h2>已通关课程</h2></div></div>
+      {% for item in finished %}
+      <div class="card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div><span class="tag tag-teal">✓ 已通关</span> <strong style="color:var(--text);margin-left:8px">{{ item.course.title }}</strong></div>
+        <a href="/academy/{{ item.course.slug }}" class="btn btn-secondary btn-sm">查看课程</a>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      <div class="section-header" style="margin-top:32px"><div><div class="eyebrow">READING</div><h2>已读教程</h2></div></div>
+      {% for r in read_items %}
+      <div class="card" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div><a href="/tutorials/{{ r.slug }}">{{ r.title }}</a><div class="muted num" style="font-size:.8rem">{{ r.readAt }}</div></div>
+        <a href="/tutorials/{{ r.slug }}" class="btn btn-ghost btn-sm">重读 →</a>
+      </div>
+      {% else %}
+      <div class="card empty"><p>还没有已读教程</p><a href="/tutorials" class="btn btn-secondary">去看看教程</a></div>
+      {% endfor %}
+    </div>
+
+    <aside>
+      <div class="card level-card">
+        <div class="ring" style="--p:{{ (exp / exp_need * 100)|round|int }};--size:80px"><span class="ring-label num">{{ exp }}/{{ exp_need }}</span></div>
+        <div>
+          <div class="eyebrow">LV.{{ level }} {{ level_name }}</div>
+          <p class="muted" style="font-size:.84rem;margin:4px 0 0">距离下一级还需 <span class="num text-gold">{{ exp_need - exp }}</span> 课时经验。</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>等级规则</h3>
+        <p class="muted" style="font-size:.84rem">经验 = 完成的课时数。持续学习，点亮星轨。</p>
+        <ul class="muted" style="font-size:.82rem;padding-left:18px">
+          <li>LV.1 初入星河（0-2）</li>
+          <li>LV.2 点亮星轨（3-5）</li>
+          <li>LV.3 羽翼渐丰（6-9）</li>
+          <li>LV.4 穿越星云（10-14）</li>
+          <li>LV.5 无尽旅者（15-21）</li>
+          <li>LV.6 星空引路人（22+）</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  {% elif tab == 'favorites' %}
+  <div class="toolbar">
+    <div class="chips" role="group" aria-label="按收藏类型筛选">
+      {% for ft in fav_types %}<a href="/me?tab=favorites&type={{ ft }}" class="chip {{ 'active' if request.args.get('type','全部') == ft else '' }}">{{ {'skill':'Skill','news':'日报','course':'课程','tutorial':'教程','全部':'全部'}[ft] }}</a>{% endfor %}
+    </div>
+  </div>
+  {% set cur_type = request.args.get('type','全部') %}
+  <div class="grid grid-2">
+    {% for f in fav_items if cur_type == '全部' or cur_type == f.type %}
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div style="flex:1">
+        <span class="tag tag-teal">{{ {'skill':'Skill','news':'日报','course':'课程','tutorial':'教程'}[f.type] }}</span>
+        <a href="{{ '/skills/'+f.id if f.type=='skill' else ('/news/'+f.id if f.type=='news' else ('/academy/'+f.id if f.type=='course' else '/tutorials/'+f.id)) }}" style="display:block;margin-top:8px">{{ f.title }}</a>
+        <div class="muted num" style="font-size:.78rem">{{ f.savedAt }}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" data-favorite="{{ f.type }}" data-id="{{ f.id }}" aria-pressed="true" title="再次点击取消收藏">取消收藏</button>
+    </div>
+    {% else %}
+    <div class="empty" style="grid-column:1/-1"><h3>这里还没有收藏</h3><p>去各板块逛逛，把喜欢的内容收藏起来。</p></div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="narrow">
+    <div class="card">
+      <h3>账号信息</h3>
+      <div style="margin-top:14px">
+        <div class="field"><label>邮箱</label><input class="input" value="{{ user.email }}" disabled></div>
+        <div class="field"><label>注册时间</label><input class="input num" value="{{ user.created_at }}" disabled></div>
+        <div class="field">
+          <label for="nickname-input">昵称</label>
+          <div style="display:flex;gap:8px">
+            <input class="input" id="nickname-input" value="{{ user.nickname }}" maxlength="12" style="flex:1">
+            <button class="btn btn-primary" id="save-nickname">保存</button>
+          </div>
+          <div class="field-error" id="nick-error" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h3>退出登录</h3>
+      <p class="muted">退出后本机会话将被清除。使用同一邮箱重新登录，学习进度与收藏仍在。</p>
+      <form method="post" action="/logout"><button class="btn btn-secondary">退出登录</button></form>
+    </div>
+
+    <div class="card" style="margin-top:18px;border-color:rgba(240,138,122,.3)">
+      <h3 style="color:var(--coral)">危险区</h3>
+      <p class="muted">清除本地学习记录（进度、收藏、已读），不影响账号本身。此操作不可撤销。</p>
+      <button class="btn btn-secondary" id="clear-records" style="border-color:var(--coral);color:var(--coral)">清除本地学习记录</button>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var save = document.getElementById('save-nickname');
+  if (save) save.addEventListener('click', function(){
+    var v = document.getElementById('nickname-input').value.trim();
+    var err = document.getElementById('nick-error');
+    if (v.length < 2 || v.length > 12){ err.textContent='昵称需 2-12 字'; err.hidden=false; return; }
+    err.hidden=true;
+    fetch('/api/nickname',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:v})})
+      .then(function(r){return r.json();}).then(function(d){
+        if(d.ok){ toast('昵称已更新','success'); setTimeout(function(){location.reload();},400); }
+      });
+  });
+  var clearBtn = document.getElementById('clear-records');
+  if (clearBtn) clearBtn.addEventListener('click', function(){
+    if (!confirm('确定要清除全部学习记录吗？此操作不可撤销。')) return;
+    if (!confirm('再次确认：进度、收藏与已读都会被清空。')) return;
+    fetch('/api/clear-records',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+      .then(function(r){return r.json();}).then(function(d){ if(d.ok){ toast('学习记录已清除','success'); setTimeout(function(){location.reload();},400); } });
+  });
+})();
+</script>
+{% endblock %}

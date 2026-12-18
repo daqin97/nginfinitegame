@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container narrow">
+  <div class="breadcrumb" style="margin-bottom:22px">
+    <a href="/">首页</a><span>/</span><a href="/skills">Skill 库</a><span>/</span><span>{{ skill.name }}</span>
+  </div>
+
+  <div class="detail-head">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+      <div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+          <span class="tag tag-teal">{{ skill.category }}</span>
+          {% if skill.isNew %}<span class="tag badge-new">NEW</span>{% endif %}
+          {% if skill.isUpdated %}<span class="tag badge-updated">更新</span>{% endif %}
+          {% if skill.hasScripts %}<span class="tag badge-script">含脚本</span>{% endif %}
+        </div>
+        <h1>{{ skill.name }}</h1>
+        <p>{{ skill.summary }}</p>
+      </div>
+      <button class="btn btn-secondary" data-favorite="skill" data-id="{{ skill.id }}" aria-pressed="{{ 'true' if faved else 'false' }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="{{ 'currentColor' if faved else 'none' }}" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 .9-4.5 4.4L18 20l-6-3-6 3 1.5-6.7L3 8.9 9 8z"/></svg>
+        <span>{{ '已收藏' if faved else '收藏' }}</span>
+      </button>
+    </div>
+    <div class="detail-meta">
+      <span>作者 <strong style="color:var(--text)">{{ skill.author }}</strong></span>
+      <span>许可 <span class="tag">{{ skill.license }}</span></span>
+      <span>更新 <span class="num">{{ skill.updatedAt }}</span></span>
+      <span>安装 <span class="num text-gold">{{ skill.installs }}</span></span>
+    </div>
+  </div>
+
+  <!-- 安装命令 -->
+  <section class="card" style="margin-bottom:26px">
+    <h3 style="display:flex;align-items:center;gap:8px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" class="ico"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+      安装到你的 Agent
+    </h3>
+    <p class="muted">选择你正在使用的 Agent，下面的命令会实时变化。</p>
+    <div class="toolbar" style="margin:14px 0" role="tablist" aria-label="选择 Agent" id="agent-tabs">
+      {% for ins in installs %}
+      <button class="chip {{ 'active' if loop.first else '' }}" role="tab" data-agent="{{ ins.agent }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ ins.agent }}</button>
+      {% endfor %}
+    </div>
+    <div class="code-block">
+      <div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" data-copy-target="install-cmd" id="copy-install" aria-label="复制安装命令">复制命令</button></div>
+      <pre><code id="install-cmd">{{ installs[0].command if installs else '' }}</code></pre>
+    </div>
+  </section>
+
+  {% if skill.hasScripts %}
+  <div class="callout warn">
+    <span class="callout-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L2 20h20L12 3z"/><path d="M12 9v5M12 17h.01"/></svg></span>
+    <p><strong>该 Skill 含可执行脚本，运行前请先查看源码。</strong>请确认脚本内容符合你的预期后再执行。</p>
+  </div>
+  {% endif %}
+
+  <section class="prose">
+    <h2>它能做什么</h2>
+    {% for p in skill.description %}<p>{{ p|inline_code }}</p>{% endfor %}
+
+    <div class="block-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" class="ico"><path d="M9 11l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>能力点</div>
+    <ul>{% for f in skill.features %}<li>{{ f|inline_code }}</li>{% endfor %}</ul>
+
+    <h2>怎么用</h2>
+    <ol>{% for step in skill.usageSteps %}<li>{{ step|inline_code }}</li>{% endfor %}</ol>
+
+    {% if skill.notes %}
+    <h2>注意事项</h2>
+    <div class="callout warn"><span class="callout-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L2 20h20L12 3z"/><path d="M12 9v5M12 17h.01"/></svg></span><p>{{ skill.notes|inline_code }}</p></div>
+    {% endif %}
+  </section>
+
+  <section class="card" style="margin:26px 0">
+    <h3>来源与许可</h3>
+    <p class="muted">作者：{{ skill.author }} · 许可证：{{ skill.license }}</p>
+    <a href="{{ skill.repoUrl }}" target="_blank" rel="noopener noreferrer">查看来源仓库 <span aria-hidden="true">↗</span></a>
+  </section>
+
+  {% if related %}
+  <section class="section">
+    <div class="section-header"><div><div class="eyebrow">RELATED</div><h2>相关推荐</h2></div></div>
+    <div class="grid grid-3">
+      {% for r in related %}
+      <a class="card card-link" href="/skills/{{ r.slug }}">
+        <span class="tag tag-teal">{{ r.category }}</span>
+        <h3 style="margin:10px 0 6px;font-size:1rem">{{ r.name }}</h3>
+        <p class="muted" style="font-size:.85rem">{{ r.summary }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var cmds = {};
+  {% for ins in installs %}cmds['{{ ins.agent }}'] = {{ ins.command|tojson }};{% endfor %}
+  var tabs = document.querySelectorAll('#agent-tabs .chip');
+  var cmd = document.getElementById('install-cmd');
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      tabs.forEach(function(x){ x.classList.remove('active'); x.setAttribute('aria-selected','false'); });
+      t.classList.add('active'); t.setAttribute('aria-selected','true');
+      cmd.textContent = cmds[t.getAttribute('data-agent')] || '';
+    });
+  });
+})();
+</script>
+{% endblock %}

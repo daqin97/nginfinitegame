@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="detail-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+    <div><div class="eyebrow">ADMIN CONSOLE</div><h1>管理后台</h1><p>管理站内演示内容。修改会直接写入数据库。</p></div>
+    <a href="/admin/logout" class="btn btn-secondary btn-sm">退出管理</a>
+  </div>
+
+  <div class="profile-stats" style="grid-template-columns:repeat(5,1fr);margin-bottom:26px">
+    <div class="card profile-stat"><strong class="num">{{ counts.skills }}</strong><span>Skill</span></div>
+    <div class="card profile-stat"><strong class="num">{{ counts.news }}</strong><span>日报</span></div>
+    <div class="card profile-stat"><strong class="num">{{ counts.courses }}</strong><span>课程</span></div>
+    <div class="card profile-stat"><strong class="num">{{ counts.tutorials }}</strong><span>教程</span></div>
+    <div class="card profile-stat"><strong class="num">{{ counts.users }}</strong><span>用户</span></div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="内容类型">
+    <a href="/admin?tab=skills" class="tab {{ 'active' if tab=='skills' else '' }}">Skill</a>
+    <a href="/admin?tab=news" class="tab {{ 'active' if tab=='news' else '' }}">日报</a>
+    <a href="/admin?tab=courses" class="tab {{ 'active' if tab=='courses' else '' }}">课程</a>
+    <a href="/admin?tab=tutorials" class="tab {{ 'active' if tab=='tutorials' else '' }}">教程</a>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+      <h3 style="margin:0">内容列表</h3>
+      <button class="btn btn-primary btn-sm" id="add-new">+ 新建</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="table">
+        <thead><tr><th>标识</th><th>标题/名称</th><th>更新时间</th><th style="text-align:right">操作</th></tr></thead>
+        <tbody id="admin-rows"><tr><td colspan="4" class="muted">加载中…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑弹层 -->
+<div class="modal-overlay" id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+  <div class="modal" style="max-width:640px">
+    <h3 id="edit-title">编辑内容</h3>
+    <form id="edit-form">
+      <div id="edit-fields"></div>
+      <div class="field-error" id="edit-error" hidden></div>
+      <div style="display:flex;gap:10px;margin-top:18px">
+        <button type="submit" class="btn btn-primary">保存</button>
+        <button type="button" class="btn btn-secondary" id="edit-cancel">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var tab = {{ tab|tojson }};
+  var keyField = (tab === 'news') ? 'id' : 'slug';
+  var rows = [];
+
+  function load(){
+    fetch('/admin/api/list/'+tab).then(function(r){return r.json();}).then(function(d){
+      rows = d.rows || [];
+      var tb = document.getElementById('admin-rows');
+      tb.innerHTML = '';
+      rows.forEach(function(row){
+        var tr = document.createElement('tr');
+        var key = row[keyField];
+        var title = row.title || row.name || key;
+        var updated = row.updated_at || row.date || '-';
+        tr.innerHTML = '<td class="num">'+escapeHtml(key)+'</td><td>'+escapeHtml(title)+'</td><td class="num">'+escapeHtml(updated)+'</td><td style="text-align:right"></td>';
+        var td = tr.lastChild;
+        var edit = document.createElement('button'); edit.className='btn btn-ghost btn-sm'; edit.textContent='编辑';
+        edit.addEventListener('click', function(){ openEdit(row); });
+        var del = document.createElement('button'); del.className='btn btn-ghost btn-sm'; del.textContent='删除'; del.style.color='var(--coral)';
+        del.addEventListener('click', function(){
+          if(!confirm('确定删除「'+title+'」吗？')) return;
+          fetch('/admin/api/delete/'+tab,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:key})})
+            .then(function(r){return r.json();}).then(function(d){ if(d.ok){toast('已删除','success');load();} });
+        });
+        td.appendChild(edit); td.appendChild(del);
+        tb.appendChild(tr);
+      });
+      if(!rows.length) tb.innerHTML='<tr><td colspan="4" class="muted">暂无内容</td></tr>';
+    });
+  }
+
+  function escapeHtml(s){ var d=document.createElement('div'); d.textContent=s==null?'':String(s); return d.innerHTML; }
+
+  // 可编辑字段（文本域用于长文本/JSON）
+  var textFields = {
+    skills: ['name','summary','category','author','license','updated_at','installs'],
+    news: ['title','summary','date','issue_no','read_minutes'],
+    courses: ['title','subtitle','level','total_minutes','updated_at'],
+    tutorials: ['title','summary','category','difficulty','read_minutes','updated_at']
+  };
+  var areaFields = {
+    skills: ['description','features','usage_steps','tags','agents','notes'],
+    news: ['tags','items','editor_note'],
+    courses: ['description','highlights','prerequisites','outline','tags','instructor'],
+    tutorials: ['toc','free_intro','blocks','related_slugs']
+  };
+
+  function openEdit(row){
+    var isNew = !row;
+    document.getElementById('edit-title').textContent = isNew ? '新建内容' : '编辑内容';
+    var box = document.getElementById('edit-fields'); box.innerHTML='';
+    // 主键
+    var keyInput = document.createElement('div'); keyInput.className='field';
+    keyInput.innerHTML='<label>'+keyField+'</label><input class="input" name="__key" value="'+escapeHtml(row?row[keyField]:'')+'" '+(isNew?'':'readonly')+'>';
+    box.appendChild(keyInput);
+    (textFields[tab]||[]).forEach(function(f){ addField(box, f, row?row[f]:'', false); });
+    (areaFields[tab]||[]).forEach(function(f){ addField(box, f, row?row[f]:'', true); });
+    document.getElementById('edit-error').hidden = true;
+    document.getElementById('edit-modal').classList.add('open');
+  }
+  function addField(box, f, val, area){
+    var d=document.createElement('div'); d.className='field';
+    var label=document.createElement('label'); label.textContent=f; d.appendChild(label);
+    var el = area?document.createElement('textarea'):document.createElement('input');
+    if(!area) el.type='text';
+    el.className='input'; el.name=f;
+    if (val && typeof val === 'object') el.value = JSON.stringify(val, null, 2);
+    else el.value = val==null?'':val;
+    if(area) el.rows=4;
+    d.appendChild(el); box.appendChild(d);
+  }
+
+  document.getElementById('edit-cancel').addEventListener('click', function(){ document.getElementById('edit-modal').classList.remove('open'); });
+  document.getElementById('edit-modal').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('open'); });
+
+  document.getElementById('add-new').addEventListener('click', function(){ openEdit(null); });
+
+  document.getElementById('edit-form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var form = e.target; var payload = {};
+    var key = form.querySelector('[name="__key"]').value.trim();
+    if(!key){ var err=document.getElementById('edit-error'); err.textContent='请填写 '+keyField; err.hidden=false; return; }
+    payload[keyField] = key;
+    Array.prototype.forEach.call(form.querySelectorAll('[name]:not([name="__key"])'), function(el){
+      var v = el.value;
+      // 长文本尝试解析为 JSON（数组/对象），失败则作为纯文本
+      if (el.tagName === 'TEXTAREA') {
+        try { payload[el.name] = JSON.parse(v); } catch(e2) { payload[el.name] = v; }
+      } else {
+        if (/^\d+$/.test(v) && ['installs','issue_no','read_minutes','total_minutes'].indexOf(el.name)>=0) payload[el.name]=parseInt(v,10);
+        else payload[el.name]=v;
+      }
+    });
+    fetch('/admin/api/save/'+tab,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      .then(function(r){return r.json();}).then(function(d){
+        if(d.ok){ toast('已保存','success'); document.getElementById('edit-modal').classList.remove('open'); load(); }
+        else { var err=document.getElementById('edit-error'); err.textContent=d.error||'保存失败'; err.hidden=false; }
+      });
+  });
+
+  load();
+})();
+</script>
+{% endblock %}

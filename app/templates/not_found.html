@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container" style="text-align:center;padding:80px 20px">
+  <div style="font-size:5rem;font-weight:800;letter-spacing:4px;background:linear-gradient(90deg,var(--gold),var(--teal));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">404</div>
+  <h1 style="margin:10px 0">这条路还没被探索</h1>
+  <p class="muted" style="max-width:480px;margin:0 auto 28px">{{ message or '你要找的内容不在这里，也许换个方向继续这场无限游戏。' }}</p>
+  <a href="/" class="btn btn-primary btn-lg">返回首页</a>
+  <div style="margin-top:44px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+    <a href="/skills" class="btn btn-secondary">Skill 库</a>
+    <a href="/news" class="btn btn-secondary">JoJo News</a>
+    <a href="/academy" class="btn btn-secondary">JoJo 学院</a>
+  </div>
+</div>
+{% endblock %}

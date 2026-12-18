@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "_tutorial_blocks.html" import render_blocks %}
+{% block content %}
+<div class="container">
+  <div class="breadcrumb" style="margin-bottom:22px">
+    <a href="/">首页</a><span>/</span><a href="/tutorials">AI 教程</a><span>/</span><span>{{ tutorial.title }}</span>
+  </div>
+
+  <div class="detail-head">
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <span class="tag tag-violet">{{ tutorial.category }}</span>
+      <span class="tag {{ 'tag-teal' if tutorial.difficulty == '入门' else 'tag-gold' }}">{{ tutorial.difficulty }}</span>
+      {% if is_read %}<span class="tag tag-teal">✓ 已读</span>{% endif %}
+    </div>
+    <h1 style="font-size:2rem;margin-top:12px">{{ tutorial.title }}</h1>
+    <p>{{ tutorial.summary }}</p>
+    <div class="detail-meta">
+      <span class="num">{{ tutorial.readMinutes }} 分钟阅读</span>
+      <span class="num">{{ tutorial.updatedAt }}</span>
+    </div>
+  </div>
+
+  {% if logged %}
+  <div class="two-col">
+    <div>
+      <article class="prose" id="tutorial-body">
+        {{ render_blocks(tutorial.blocks) }}
+      </article>
+
+      <div class="card" style="margin-top:28px;text-align:center">
+        <h3 style="margin-bottom:8px">这篇教程读完啦</h3>
+        <p class="muted">如果对你有帮助，收藏起来，或标记为已读。</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+          <button class="btn {{ 'secondary' if is_read else 'primary' }}" id="mark-read" {{ 'disabled' if is_read else '' }}>
+            {% if is_read %}✓ 已标记为已读{% else %}标记为已读{% endif %}
+          </button>
+          <button class="btn btn-secondary" data-favorite="tutorial" data-id="{{ tutorial.slug }}" aria-pressed="{{ 'true' if faved else 'false' }}">
+            {{ '已收藏' if faved else '收藏教程' }}
+          </button>
+        </div>
+      </div>
+
+      {% if related %}
+      <section class="section">
+        <div class="section-header"><div><div class="eyebrow">RELATED</div><h2>相关教程</h2></div></div>
+        <div class="grid grid-3">
+          {% for r in related %}
+          <a href="/tutorials/{{ r.slug }}" class="card card-link">
+            <span class="tag tag-violet">{{ r.category }}</span>
+            <h3 style="margin:10px 0 6px;font-size:1rem">{{ r.title }}</h3>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+    </div>
+
+    <aside class="side-sticky">
+      <div class="card">
+        <h3 style="margin-bottom:12px">目录</h3>
+        <nav class="toc" id="tutorial-toc">
+          {% for h in tutorial.toc %}<a href="#sec-{{ loop.index }}">{{ loop.index }}. {{ h }}</a>{% endfor %}
+        </nav>
+      </div>
+    </aside>
+  </div>
+  {% else %}
+  <div class="two-col">
+    <div>
+      <article class="prose">
+        {% for p in tutorial['freeIntro'] %}<p>{{ p|inline_code }}</p>{% endfor %}
+
+        <div class="card" style="margin:20px 0;background:var(--bg-soft)">
+          <h3 style="margin-bottom:10px">本文目录</h3>
+          <ol>{% for h in tutorial.toc %}<li>{{ h }}</li>{% endfor %}</ol>
+        </div>
+
+        <!-- 正文预览裁剪：仅展示一段摘要式模糊内容，不渲染完整 blocks -->
+        <div class="paywall">
+          <div class="blurred" aria-hidden="true">
+            <h2>完整示例与操作步骤</h2>
+            <p>{{ tutorial.summary }}</p>
+            <div class="code-block"><pre><code>npx skills add birdgame/skills --agent claude-code</code></pre></div>
+            <p>登录后可查看全部 {{ tutorial.toc|length }} 个章节、完整命令与检查清单。</p>
+          </div>
+          <div class="paywall-card">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.6" style="margin:0 auto 12px"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <h3>登录后解锁全文与可复制代码</h3>
+            <p class="muted" style="margin:8px 0 18px">输入邮箱与演示验证码即可继续阅读。</p>
+            <a href="/login?redirect={{ ('/tutorials/' + tutorial.slug)|urlencode }}" class="btn btn-primary btn-lg">登录 / 注册</a>
+          </div>
+        </div>
+      </article>
+    </div>
+    <aside class="side-sticky">
+      <div class="card">
+        <h3 style="margin-bottom:12px">试读目录</h3>
+        <nav class="toc">
+          {% for h in tutorial.toc %}<div style="padding:7px 12px;color:var(--text-faint);font-size:.86rem">{{ loop.index }}. {{ h }}</div>{% endfor %}
+        </nav>
+      </div>
+    </aside>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  {% if logged %}
+  // 目录高亮与平滑滚动
+  var links = document.querySelectorAll('#tutorial-toc a');
+  var targets = [];
+  links.forEach(function(a){
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (el) targets.push({link:a, el:el});
+  });
+  function onScroll(){
+    var cur = null;
+    targets.forEach(function(t){ if (t.el.getBoundingClientRect().top <= 150) cur = t.link; });
+    links.forEach(function(a){ a.classList.toggle('active', a === cur); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  links.forEach(function(a){ a.addEventListener('click', function(e){
+    e.preventDefault(); var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  }); });
+
+  // 标记已读
+  var isRead = {{ 'true' if is_read else 'false' }};
+  function doRead(){
+    if (isRead) return;
+    fetch('/api/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:{{ tutorial.slug|tojson }}})})
+      .then(function(r){return r.json();}).then(function(d){
+        if (d.ok && d.created) { isRead = true; var b=document.getElementById('mark-read'); if(b){b.disabled=true;b.textContent='✓ 已标记为已读';b.className='btn secondary';} }
+      });
+  }
+  var mr = document.getElementById('mark-read'); if (mr) mr.addEventListener('click', doRead);
+  // 阅读超过 3 秒或滚动到 60% 自动已读
+  setTimeout(doRead, 3000);
+  window.addEventListener('scroll', function(){
+    var h = document.documentElement;
+    var p = (h.scrollTop + h.clientHeight) / h.scrollHeight;
+    if (p >= 0.6) doRead();
+  }, {passive:true});
+  {% endif %}
+})();
+</script>
+{% endblock %}

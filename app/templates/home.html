@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <!-- Hero -->
+  <section class="hero">
+    <div>
+      <div class="eyebrow">{{ site_name }} · 一场没有终点的 AI 学习游戏</div>
+      <h1>把工具装进手里，<br><span class="accent">把知识变成等级</span></h1>
+      <p class="lead">面向 AI 学习者与 Agent 使用者的无限游戏。用 Skill 库、JoJo News、JoJo 学院、AI 教程，把「装能力 → 看风向 → 学课程 → 上手练」串成一条没有终点的成长路径。</p>
+      <div class="hero-actions">
+        <a href="/skills" class="btn btn-primary btn-lg">从 Skill 库开始 <span aria-hidden="true">→</span></a>
+        <a href="/academy" class="btn btn-secondary btn-lg">去 JoJo 学院</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><strong class="num">{{ stats.skills }}+</strong><span>Skill</span></div>
+        <div class="stat"><strong class="num">{{ stats.digests }}</strong><span>期日报</span></div>
+        <div class="stat"><strong class="num">{{ stats.courses }}</strong><span>门课程</span></div>
+        <div class="stat"><strong class="num">{{ stats.tutorials }}</strong><span>篇教程</span></div>
+      </div>
+    </div>
+    <!-- 宇宙环绕：中心羽翼核心 + 多层轨道 + 板块行星 + LV 标记（参考 monk.party cosmos） -->
+    <div class="cosmos" aria-hidden="true">
+      <div class="cosmos-nebula"></div>
+      <div class="cosmos-stars">
+        <i style="--x:14%;--y:18%;--d:0s"></i><i style="--x:78%;--y:12%;--d:.7s"></i>
+        <i style="--x:88%;--y:46%;--d:1.4s"></i><i style="--x:22%;--y:74%;--d:2.1s"></i>
+        <i style="--x:60%;--y:86%;--d:1.1s"></i><i style="--x:8%;--y:52%;--d:1.8s"></i>
+        <i style="--x:46%;--y:8%;--d:.4s"></i><i style="--x:70%;--y:66%;--d:2.6s"></i>
+      </div>
+
+      <div class="cosmos-orbit orbit-1">
+        <span class="planet planet-skill"><em>Skill</em></span>
+        <span class="planet planet-news"><em>News</em></span>
+      </div>
+      <div class="cosmos-orbit orbit-2">
+        <span class="planet planet-academy"><em>学院</em></span>
+        <span class="planet planet-tutorial"><em>教程</em></span>
+      </div>
+      <div class="cosmos-orbit orbit-3">
+        <span class="planet planet-mote"></span>
+      </div>
+
+      <!-- 中心核心：鸟哥 logo -->
+      <div class="cosmos-core">
+        <div class="core-halo"></div>
+        <div class="core-disc"></div>
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="鸟哥的无限游戏 logo" class="core-logo">
+      </div>
+
+      <!-- HUD：等级与状态（像素风） -->
+      <div class="cosmos-hud">
+        <span class="hud-lv">LV.<b>?</b></span>
+        <small class="hud-text">宇宙正在苏醒…</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- 游戏路径 -->
+  <section class="section">
+    <div class="section-header">
+      <div><div class="eyebrow">YOUR PATH</div><h2>你的游戏路径</h2></div>
+    </div>
+    <div class="path-grid">
+      <div class="card path-step"><div class="num-badge">01</div><h3>探索 Skill</h3><p>把能力装进 Agent，从 20 个精选 Skill 开始。</p></div>
+      <div class="card path-step"><div class="num-badge">02</div><h3>读懂风向</h3><p>每天替你筛一遍 AI、科技与自我成长。</p></div>
+      <div class="card path-step"><div class="num-badge">03</div><h3>上课练习</h3><p>跟着课程动手，视频与进度都被记住。</p></div>
+      <div class="card path-step"><div class="num-badge">04</div><h3>记录成长</h3><p>完成课时累积经验，点亮你的等级。</p></div>
+    </div>
+  </section>
+
+  <!-- 精选 Skill -->
+  <section class="section">
+    <div class="section-header">
+      <div><div class="eyebrow">FEATURED SKILLS</div><h2>本周精选 Skill</h2></div>
+      <a href="/skills" class="more">查看全部 <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="grid grid-4">
+      {% for s in featured_skills %}
+      <article class="card skill-card">
+        <div class="card-top">
+          <h3><a href="/skills/{{ s.slug }}" style="color:inherit;text-decoration:none">{{ s.name }}</a></h3>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
+            {% if s.isNew %}<span class="tag badge-new">NEW</span>{% endif %}
+            {% if s.isUpdated %}<span class="tag badge-updated">更新</span>{% endif %}
+          </div>
+        </div>
+        <div class="summary">{{ s.summary }}</div>
+        <div class="meta">
+          <span class="tag tag-teal">{{ s.category }}</span>
+          {% for a in s.agents[:2] %}<span class="tag">{{ a }}</span>{% endfor %}
+          {% if s.agents|length > 2 %}<span class="tag">+{{ s.agents|length - 2 }}</span>{% endif %}
+        </div>
+        <div class="card-foot">
+          <div class="stat-row"><span class="num">↓ {{ s.installs }}</span></div>
+          <button class="copy-btn" data-copy="{{ s.installCmd }}" title="复制安装命令" aria-label="复制 {{ s.name }} 的安装命令">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            复制命令
+          </button>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- 今日 News -->
+  <section class="section">
+    <div class="section-header">
+      <div><div class="eyebrow">JOJO NEWS</div><h2>今日 JoJo News</h2></div>
+      <a href="/news" class="more">查看全部日报 <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="news-home">
+      {% if top_digest %}
+      <a href="/news/{{ top_digest.id }}" class="card card-link" style="display:block">
+        <div class="cover cover-md tone-{{ top_digest.coverTone % 6 }}" style="margin-bottom:14px">
+          <div class="cover-glyph" style="font-size:2.4rem">第 {{ top_digest.issueNo }} 期</div>
+          <svg class="cover-feather" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.4"><path d="M20 4C12 4 5 9 5 16c0 2 1 4 3 4 7 0 12-7 12-16z"/><path d="M5 20L19 5"/></svg>
+        </div>
+        <div class="eyebrow">{{ top_digest.date }} · {{ top_digest.readMinutes }} 分钟阅读</div>
+        <h3 style="margin:8px 0">{{ top_digest.title }}</h3>
+        <p class="muted">{{ top_digest.summary }}</p>
+      </a>
+      {% endif %}
+      <div class="card">
+        <h3 style="margin-bottom:16px">最新快讯</h3>
+        <ul class="timeline">
+          {% for f in flashes %}
+          <li>
+            <div class="t-time num">{{ f.time }} · {{ f.category }}</div>
+            <div class="t-text">{{ f.text }}</div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 热门课程 -->
+  <section class="section">
+    <div class="section-header">
+      <div><div class="eyebrow">JOJO ACADEMY</div><h2>学院热门课程</h2></div>
+      <a href="/academy" class="more">查看全部 <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="grid grid-3">
+      {% for c in hot_courses %}
+      <article class="card course-card" style="position:relative">
+        <span class="lock-flag" title="登录后学习" aria-label="登录后学习"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+        <a href="/academy/{{ c.slug }}" class="cover cover-md tone-{{ c.coverTone % 6 }}" style="text-decoration:none">
+          <span class="cover-glyph" style="font-size:2.6rem">{{ c.title[:1] }}</span>
+        </a>
+        <h3><a href="/academy/{{ c.slug }}" style="color:inherit;text-decoration:none">{{ c.title }}</a></h3>
+        <div class="subtitle">{{ c.subtitle }}</div>
+        <div class="course-meta">
+          <span class="tag tag-gold">{{ c.level }}</span>
+          <span class="num">{{ c.totalMinutes }} 分钟</span>
+          <span>{{ c.lessonCount }} 课时</span>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- AI 教程 -->
+  <section class="section">
+    <div class="section-header">
+      <div><div class="eyebrow">AI TUTORIALS</div><h2>AI 教程</h2></div>
+      <a href="/tutorials" class="more">查看全部 <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="grid grid-3">
+      {% for t in hot_tutorials %}
+      <a href="/tutorials/{{ t.slug }}" class="card card-link">
+        <div class="eyebrow tag-violet" style="display:inline-block">{{ t.category }}</div>
+        <h3 style="margin:10px 0 6px">{{ t.title }}</h3>
+        <p class="muted">{{ t.summary }}</p>
+        <div class="course-meta"><span class="num">{{ t.readMinutes }} 分钟</span><span>{{ t.updatedAt }}</span></div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- 结尾 CTA -->
+  <section class="cta-band">
+    <div class="eyebrow">KEEP PLAYING</div>
+    <h2>登录后，你的进度会被记住</h2>
+    <p class="muted" style="margin-bottom:20px">续播位置、通关记录、收藏与已读，全都沉淀在你的账号里。</p>
+    {% if user %}
+    <a href="/me" class="btn btn-primary btn-lg">进入个人中心</a>
+    {% else %}
+    <a href="/login" class="btn btn-primary btn-lg">登录 / 创建账号</a>
+    {% endif %}
+  </section>
+{% endblock %}

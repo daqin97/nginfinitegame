@@ -1,0 +1,33 @@
+{% macro render_blocks(blocks) %}
+{% for b in blocks %}
+  {% if b.type == 'h2' %}
+    <h2 id="sec-{{ loop.index }}">{{ b.text }}</h2>
+  {% elif b.type == 'p' %}
+    <p>{{ b.text|inline_code }}</p>
+  {% elif b.type == 'steps' %}
+    <ol class="step-list">
+      {% for s in b['items'] %}<li>{{ s|inline_code }}</li>{% endfor %}
+    </ol>
+  {% elif b.type == 'code' %}
+    <div class="code-block" style="margin:18px 0">
+      <div class="code-head">
+        <span class="code-lang">{{ b.lang or 'text' }}{% if b.caption %} · {{ b.caption }}{% endif %}</span>
+        <button class="copy-btn" data-copy-target="code-{{ loop.index }}" aria-label="复制代码">复制代码</button>
+      </div>
+      <pre><code id="code-{{ loop.index }}">{{ b.code }}</code></pre>
+    </div>
+  {% elif b.type == 'tip' %}
+    <div class="callout tip"><span class="callout-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/><path d="M9 20h6"/></svg></span><p>{{ b.text|inline_code }}</p></div>
+  {% elif b.type == 'warn' %}
+    <div class="callout warn"><span class="callout-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L2 20h20L12 3z"/><path d="M12 9v5M12 17h.01"/></svg></span><p>{{ b.text|inline_code }}</p></div>
+  {% elif b.type == 'checklist' %}
+    <div class="card" style="margin:16px 0;background:var(--bg-soft)">
+      <div class="checklist">
+        {% for item in b['items'] %}
+        <label class="check-item"><input type="checkbox"> <span>{{ item|inline_code }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{% endfor %}
+{% endmacro %}
