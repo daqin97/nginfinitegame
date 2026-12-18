@@ -21,7 +21,27 @@ cd /root/nginfinitegame
 pip3 install Flask PyMySQL Werkzeug
 ```
 
-### 启动站点
+### 一键启停脚本（推荐）
+
+```bash
+cd /root/nginfinitegame
+./start.sh            # 启动独立 MySQL 实例（3307）与网站（5000）
+./start.sh status     # 查看运行状态
+./start.sh restart    # 重启
+./start.sh stop       # 停止网站与独立 MySQL 实例
+```
+
+脚本特性：
+- 自动检测端口是否已被占用，避免重复启动
+- MySQL 数据目录不存在时自动初始化（`--initialize-insecure`）并创建 `birdgame` 库与用户
+- 自动清理异常退出遗留的 socket / pid 锁文件；等待就绪最长 240 秒（含崩溃恢复）
+- 若 MySQL 无法启动，网站仍会自动降级到 SQLite 正常运行
+- 仅停止本脚本管理的独立 MySQL 实例（校验 `datadir`），不会影响系统默认的 MySQL 服务
+- 日志位于 `logs/`（`flask.log`、`mysql.err` 等）
+
+可选环境变量：`BIRD_PORT`（网站端口，默认 5000）、`BIRD_MYSQL_PORT`（MySQL 端口，默认 3307）。
+
+### 直接运行
 
 ```bash
 python3 run.py --port 5000
@@ -101,6 +121,7 @@ FLUSH PRIVILEGES;
 
 ```
 nginfinitegame/
+├── start.sh                    # 一键启停脚本（MySQL + 网站）
 ├── run.py                      # 启动入口
 ├── app/
 │   ├── __init__.py             # 应用工厂

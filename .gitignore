@@ -15,3 +15,6 @@ venv/
 *.log
 .DS_Store
 Thumbs.db
+
+# 运行日志（start.sh 产生）
+logs/
